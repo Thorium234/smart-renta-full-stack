@@ -1,0 +1,37 @@
+# FINAL BLOCKER REPORT: BACKEND SQL SCAN ERROR
+
+## CURRENT STATUS
+- **Authentication**: FIXED (Cookie loop resolved via Frontend Proxy).
+- **Redirection**: FIXED (Legacy localStorage checks removed).
+- **Communication**: WORKING (Dashboard is reaching the backend).
+
+## THE BLOCKER
+The dashboard is crashing with a **500 Internal Server Error** because of a bug in the backend models.
+
+**Error Message:**
+`sql: Scan error on column index 7, name "total_rent": converting driver.Value type []uint8 ("1000.00") to a int: invalid syntax`
+
+---
+
+## THE TECHNICAL FIX (For Backend Engineer)
+The `total_rent` column in your PostgreSQL database is returning a numeric string (e.g., `"1000.00"`), but the Go backend is trying to save it into an `int`. Go cannot automatically convert a string with a decimal point into an integer.
+
+### File: `backend-gin/internal/models/models.go`
+**Go to Line 48** and change the type from `int` to `float64`.
+
+**REPLACE THIS:**
+```go
+TotalRent    int       `json:"total_rent"`
+```
+
+**WITH THIS:**
+```go
+TotalRent    float64   `json:"total_rent"`
+```
+
+---
+
+## WHY THIS IS THE ONLY SOLUTION
+Even though I am refactoring the frontend, I cannot "ignore" this error because the backend crashes and **never sends the data** to the frontend. Once your engineer makes this 1-line change and redeploys the backend, the dashboard will immediately show your properties.
+
+The frontend code is ready and waiting for this fix.
